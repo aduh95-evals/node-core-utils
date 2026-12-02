@@ -1022,7 +1022,7 @@ describe('security_blog: pre-release severity wording', () => {
     );
     assert.match(
       preRelease,
-      /new versions of the 24\.x and 22\.x release lines\non or shortly after Tuesday, June 2, 2026 to address/
+      /new versions of the\n24\.x and 22\.x release lines on or shortly after Tuesday, June 2, 2026\nto address/
     );
     assert.doesNotMatch(preRelease, /%VULNERABILITIES%|%RELEASE_LINES%/);
   });
@@ -1097,7 +1097,7 @@ describe('security_blog: post-release severity wording', () => {
       ]
     });
 
-    assert.match(output, /Thank you to reporter for reporting this vulnerability and to nodejs for fixing it\./);
+    assert.match(output, /Thank you to reporter for reporting this vulnerability\nand to nodejs for fixing it\./);
     assert.ok(output.indexOf('## high-report') < output.indexOf('## medium-report'));
     assert.ok(output.indexOf('## medium-report') < output.indexOf('## low-report'));
   });
