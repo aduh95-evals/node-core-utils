@@ -49,7 +49,7 @@ const securityOptions = {
     type: 'string'
   },
   'pre-release': {
-    describe: 'Create the pre-release announcement in the given nodejs.org folder',
+    describe: 'Create the pre-release announcement to the given nodejs.org folder',
     type: 'string'
   },
   'notify-pre-release': {
@@ -61,7 +61,7 @@ const securityOptions = {
     type: 'boolean'
   },
   'post-release': {
-    describe: 'Create the post-release announcement in the given nodejs.org folder',
+    describe: 'Create the post-release announcement to the given nodejs.org folder',
     type: 'string'
   },
   cleanup: {
@@ -118,7 +118,7 @@ export function builder(yargs) {
       'Removes the Hackerone report based on ID provided from vulnerabilities.json'
     ).example(
       'git node security --pre-release="../nodejs.org/"',
-      'Create the pre-release announcement in the nodejs.org repository'
+      'Create the pre-release announcement on the Nodejs.org repo'
     ).example(
       'git node security --notify-pre-release',
       'Notifies the community about the security release'
@@ -128,7 +128,7 @@ export function builder(yargs) {
       ' the next-security-release/vulnerabilities.json'
     ).example(
       'git node security --post-release="../nodejs.org/"',
-      'Create the post-release announcement in the nodejs.org repository'
+      'Create the post-release announcement on the Nodejs.org repo'
     ).example(
       'git node security --cleanup',
       'Cleanup the security release. Merge the PR and close H1 reports'
