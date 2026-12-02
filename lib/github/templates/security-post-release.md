@@ -9,7 +9,7 @@ author: %AUTHOR%
 
 ## Security releases available
 
-Updates are now available for the %AFFECTED_VERSIONS% Node.js release lines for the
+Updates are now available for the Node.js %RELEASE_LINES% to address the
 following issues.
 %DEPENDENCY_UPDATES%
 %REPORTS%

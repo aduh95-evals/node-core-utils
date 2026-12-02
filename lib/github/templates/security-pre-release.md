@@ -9,8 +9,8 @@ author: The Node.js Project
 
 # Summary
 
-The Node.js project will release new versions of the %AFFECTED_VERSIONS%
-releases lines on or shortly after, %RELEASE_DATE% in order to address:
+The Node.js project will release new versions of the %RELEASE_LINES%
+on or shortly after %RELEASE_DATE% to address security vulnerabilities.
 
 %VULNERABILITIES%
 
