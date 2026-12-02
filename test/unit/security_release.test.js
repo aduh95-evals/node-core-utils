@@ -1097,7 +1097,7 @@ describe('security_blog: post-release severity wording', () => {
       ]
     });
 
-    assert.match(output, /Thank you to reporter for reporting this vulnerability\nand to nodejs for fixing it\./);
+    assert.match(output, /Thanks to reporter for reporting this vulnerability\nand to nodejs for fixing it\./);
     assert.ok(output.indexOf('## high-report') < output.indexOf('## medium-report'));
     assert.ok(output.indexOf('## medium-report') < output.indexOf('## low-report'));
   });
