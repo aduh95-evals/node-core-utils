@@ -305,6 +305,7 @@ async function applySecurityPatches(cli) {
   let branch = `v${nodeMajorVersion}.x`;
   let stagingBranch = `${branch}-staging`;
   let label = branch;
+  let labels = [label];
   const latestReleaseLine = getLatestAffectedReleaseLine(vulnerabilities);
   if (latestReleaseLine < nodeMajorVersion) {
     cli.info(`v${nodeMajorVersion}.x is not listed in vulnerabilities.json, ` +
@@ -314,6 +315,8 @@ async function applySecurityPatches(cli) {
       nodeMajorVersion = latestReleaseLine;
       branch = stagingBranch = 'main';
       label = `v${latestReleaseLine}.x`;
+      // PRs needing a manual backport must still land on main as-is.
+      labels = [label, `backport-requested-${label}`];
     }
   }
 
@@ -366,7 +369,7 @@ async function applySecurityPatches(cli) {
 
   cli.startSpinner(`Fetching open PRs on ${owner}/${repo}...`);
   const { repository: { pullRequests: { nodes } } } = await req.gql('PRs', {
-    owner, repo, labels: [label],
+    owner, repo, labels,
   });
   cli.stopSpinner(`Fetched all PRs labeled for ${label}`);
 
