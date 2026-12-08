@@ -1254,6 +1254,17 @@ describe('security_blog: post-release structure', () => {
     assert.strictEqual(blog.getPreReleaseBody(body), body);
   });
 
+  it('drops previously generated release details when run again', () => {
+    const blog = new SecurityBlog();
+    const body = '## Summary\n\nEdited by hand.\n';
+    const previous = '## Security releases available\n\nOld details.\n\n' +
+      '## Downloads and release details\n\n- old\n\n';
+    assert.strictEqual(
+      blog.getPreReleaseBody(`---\ntitle: x\n---\n\n${previous}${body}`),
+      body
+    );
+  });
+
   it('does not use a level-1 heading in the pre-release template', () => {
     const blog = new SecurityBlog();
     assert.doesNotMatch(blog.getSecurityPreReleaseTemplate(), /^# /m);
