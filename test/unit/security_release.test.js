@@ -1539,6 +1539,11 @@ describe('security_blog: getDownloadsTemplate', () => {
     );
   });
 
+  it('lists no downloads when no report affects a release line', () => {
+    const blog = new SecurityBlog();
+    assert.strictEqual(blog.getDownloadsTemplate({ reports: [] }, ''), '');
+  });
+
   it('throws when a release line has no patched version', () => {
     const blog = new SecurityBlog();
     assert.throws(
