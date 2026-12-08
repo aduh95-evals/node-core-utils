@@ -377,6 +377,16 @@ describe('security_release: CVE request versions', () => {
     });
   });
 
+  it('prefers completed reports over pending reservations', () => {
+    const content = {
+      reports: [
+        { pendingCve: { correlationId: 'c', patchedVersions: ['24.23.1'] } },
+        { patchedVersions: ['24.24.0'] }
+      ]
+    };
+    assert.deepStrictEqual(migrateLegacyPatchedVersions(content), { '24.x': '24.24.0' });
+  });
+
   it('reuses and records the top-level patched versions', async() => {
     const radioPrompts = [];
     const release = new UpdateSecurityRelease({
