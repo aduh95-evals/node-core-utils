@@ -638,6 +638,11 @@ supervised bucket the reservation waits for an OpenJS CNA coordinator to
 approve it, which can exceed the timeout: re-run
 `git node security --request-cve` to resume the pending reservations.
 
+The patched version of each release line is asked once and saved to the
+top-level `patchedVersions` map of `vulnerabilities.json` (for example
+`{ "24.x": "24.18.1", "22.x": "22.23.0" }`). Later runs reuse it, and
+`--apply-patches` and `--post-release` read it to name the releases.
+
 To revert to HackerOne, delete `cve_source` or set it back to `hackerone`.
 
 ### `git node security --start`

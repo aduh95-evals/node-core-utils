@@ -18,7 +18,8 @@ import UpdateSecurityRelease, {
 import {
   getAffectedVersionLines,
   getDependencyUpdates,
-  getHighestSeverityAnnouncement
+  getHighestSeverityAnnouncement,
+  migrateLegacyPatchedVersions
 } from '../../lib/security-release/security-release.js';
 
 describe('security_release: cleanup pull requests', () => {
@@ -345,6 +346,74 @@ describe('security_release: CVE request versions', () => {
     assert.deepStrictEqual(radioPrompts, [
       'What is the patched version (>=) for release line 24.x?',
       'What is the patched version (>=) for release line 22.x?'
+    ]);
+  });
+
+  it('asks again, defaulting to the known patched version, when it is affected', async() => {
+    const radioChoices = [];
+    const release = new UpdateSecurityRelease({
+      prompt() { return '24.19.0'; },
+      promptRadio(message, choices, { defaultAnswer }) {
+        radioChoices.push(choices);
+        return defaultAnswer;
+      }
+    });
+    const knownPatchedVersions = { '24.x': '24.19.0' };
+
+    const { patchedVersions } = await release.calculateVersions(
+      ['24.x'], [{ major: 24, version: '24.19.0' }], [], new Map(), knownPatchedVersions);
+
+    assert.deepStrictEqual(radioChoices, [['24.19.0', '24.19.1', '24.20.0']]);
+    assert.deepStrictEqual(patchedVersions, ['24.19.0']);
+    assert.deepStrictEqual(knownPatchedVersions, { '24.x': '24.19.0' });
+  });
+
+  it('moves legacy per-report patched versions to the top level', () => {
+    const content = {
+      patchedVersions: { '26.x': '26.15.0' },
+      reports: [
+        { patchedVersions: ['24.23.1', '26.14.1'] },
+        { pendingCve: { correlationId: 'c', patchedVersions: ['22.23.6'] } },
+        {}
+      ]
+    };
+    assert.deepStrictEqual(migrateLegacyPatchedVersions(content), {
+      '26.x': '26.15.0', '24.x': '24.23.1', '22.x': '22.23.6'
+    });
+  });
+
+  it('prefers completed reports over pending reservations', () => {
+    const content = {
+      reports: [
+        { pendingCve: { correlationId: 'c', patchedVersions: ['24.23.1'] } },
+        { patchedVersions: ['24.24.0'] }
+      ]
+    };
+    assert.deepStrictEqual(migrateLegacyPatchedVersions(content), { '24.x': '24.24.0' });
+  });
+
+  it('reuses and records the top-level patched versions', async() => {
+    const radioPrompts = [];
+    const release = new UpdateSecurityRelease({
+      prompt(message, { defaultAnswer }) { return defaultAnswer; },
+      promptRadio(message, choices) {
+        radioPrompts.push(message);
+        return choices[1];
+      }
+    });
+    const supportedVersions = [
+      { major: 24, version: '24.18.0' },
+      { major: 22, version: '22.23.1' }
+    ];
+    const knownPatchedVersions = { '22.x': '22.23.2' };
+
+    const { patchedVersions } = await release.calculateVersions(
+      ['24.x', '22.x'], supportedVersions, [], new Map(), knownPatchedVersions);
+
+    assert.deepStrictEqual(patchedVersions, ['24.19.0', '22.23.2']);
+    assert.deepStrictEqual(knownPatchedVersions, { '22.x': '22.23.2', '24.x': '24.19.0' });
+    assert.deepStrictEqual(radioPrompts, [
+      'What is the patched version (>=) for release line 24.x?'
     ]);
   });
 
@@ -1291,13 +1360,11 @@ describe('security_release: OpenJS CNA reservation', () => {
     const report = { id: '1', cveIds: [] };
     const content = { reports: [report] };
 
-    const reserved = await release.reserveCveViaOpenJsCna({
-      req, report, content, patchedVersions: ['24.18.1']
-    });
+    const reserved = await release.reserveCveViaOpenJsCna({ req, report, content });
 
     assert.strictEqual(reserved, true);
     assert.deepStrictEqual(report.cveIds, ['CVE-2026-1']);
-    assert.deepStrictEqual(report.patchedVersions, ['24.18.1']);
+    assert.strictEqual(report.patchedVersions, undefined);
     assert.strictEqual(report.pendingCve, undefined);
     const order = events
       .filter((event) => /^(dispatch|persist|wait):/.test(event))
@@ -1306,7 +1373,6 @@ describe('security_release: OpenJS CNA reservation', () => {
     const persisted = events.find((event) => event.startsWith('persist:'));
     const pending = JSON.parse(persisted.slice('persist:1:'.length));
     assert.strictEqual(pending.correlationId, 'corr-1');
-    assert.deepStrictEqual(pending.patchedVersions, ['24.18.1']);
     assert.ok(pending.dispatchedAt);
     assert.ok(events.includes('wait:corr-1:1000'));
   });
@@ -1427,7 +1493,6 @@ describe('security_release: OpenJS CNA reservation', () => {
 
     assert.strictEqual(reserved, true);
     assert.deepStrictEqual(report.cveIds, ['CVE-2026-2']);
-    assert.deepStrictEqual(report.patchedVersions, ['24.18.1']);
     assert.strictEqual(report.pendingCve, undefined);
     assert.ok(events.includes('wait:corr-2'));
     assert.ok(events.some((event) =>
@@ -1466,6 +1531,7 @@ describe('security_release: OpenJS CNA reservation', () => {
       affectedVersions: ['24.x'],
       severity: { weakness_id: '1', cvss_vector_string: 'CVSS:3.0/AV:N' }
     };
+    const content = { reports: [report] };
 
     const reserved = await release.requestReportCVE({
       req,
@@ -1474,14 +1540,44 @@ describe('security_release: OpenJS CNA reservation', () => {
       eolVersions: [],
       versionCache: new Map(),
       requestAll: true,
-      content: { reports: [report] },
+      content,
       cveSource: 'openjs-cna'
     });
 
     assert.strictEqual(reserved, true);
     assert.deepStrictEqual(report.cveIds, ['CVE-2026-3']);
-    assert.deepStrictEqual(report.patchedVersions, ['24.18.1']);
+    assert.deepStrictEqual(content.patchedVersions, { '24.x': '24.18.1' });
+    assert.strictEqual(report.patchedVersions, undefined);
     assert.ok(events.includes('dispatch:reserve-cve'));
     assert.ok(events.includes('persist'));
+  });
+});
+
+describe('security_blog: getDownloadsTemplate', () => {
+  it('links the patched version of each release line', () => {
+    const blog = new SecurityBlog();
+    const content = {
+      patchedVersions: { '26.x': '26.15.0', '24.x': '24.23.1' },
+      reports: [{ patchedVersions: ['22.23.6'] }]
+    };
+    assert.strictEqual(
+      blog.getDownloadsTemplate(content, '26.x, 24.x, 22.x'),
+      '- [Node.js v26.15.0](/blog/release/v26.15.0/)\n' +
+        '- [Node.js v24.23.1](/blog/release/v24.23.1/)\n' +
+        '- [Node.js v22.23.6](/blog/release/v22.23.6/)\n'
+    );
+  });
+
+  it('lists no downloads when no report affects a release line', () => {
+    const blog = new SecurityBlog();
+    assert.strictEqual(blog.getDownloadsTemplate({ reports: [] }, ''), '');
+  });
+
+  it('throws when a release line has no patched version', () => {
+    const blog = new SecurityBlog();
+    assert.throws(
+      () => blog.getDownloadsTemplate({ reports: [] }, '24.x'),
+      /Patched version for release line 24\.x not found/
+    );
   });
 });

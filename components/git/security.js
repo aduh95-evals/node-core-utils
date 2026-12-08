@@ -11,7 +11,10 @@ import UpdateSecurityRelease from '../../lib/update_security_release.js';
 import SecurityBlog from '../../lib/security_blog.js';
 import SecurityAnnouncement from '../../lib/security-announcement.js';
 import { forceRunAsync } from '../../lib/run.js';
-import { getAffectedVersionLines } from '../../lib/security-release/security-release.js';
+import {
+  getAffectedVersionLines,
+  getPatchedVersion
+} from '../../lib/security-release/security-release.js';
 import { getPullRequestURLForLine } from '../../lib/prepare_release.js';
 
 export const command = 'security [options]';
@@ -303,10 +306,11 @@ async function applySecurityPatches(cli) {
   await session.tryResetBranch();
 
   const { owner, repo } = SECURITY_REPO;
-  const { releaseDate, reports, dependencies } = await fetchVulnerabilitiesDotJSON(cli, req);
+  const content = await fetchVulnerabilitiesDotJSON(cli, req);
+  const { releaseDate, reports, dependencies } = content;
 
-  let patchedVersion;
   const releaseLine = `${nodeMajorVersion}.x`;
+  const patchedVersion = getPatchedVersion(content, releaseLine);
   for (const [name, dep] of Object.entries(dependencies ?? {})) {
     const prURL = getPullRequestURLForLine(
       dep.affectedVersions, releaseLine, dep.prURL);
@@ -350,9 +354,8 @@ async function applySecurityPatches(cli) {
   });
   cli.stopSpinner(`Fetched all PRs labeled for v${nodeMajorVersion}.x`);
 
-  for (const { affectedVersions, prURL, cveIds, patchedVersions } of reports) {
+  for (const { affectedVersions, prURL, cveIds } of reports) {
     if (!getAffectedVersionLines(affectedVersions).includes(`${nodeMajorVersion}.x`)) continue;
-    patchedVersion ??= patchedVersions?.find(v => v.startsWith(`${nodeMajorVersion}.`));
     cli.separator(`Taking care of ${cveIds.join(', ')}...`);
 
     if (await skipIfExisting(cli, prURL)) continue;
