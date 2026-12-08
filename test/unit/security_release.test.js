@@ -18,7 +18,8 @@ import UpdateSecurityRelease, {
 import {
   getAffectedVersionLines,
   getDependencyUpdates,
-  getHighestSeverityAnnouncement
+  getHighestSeverityAnnouncement,
+  migrateLegacyPatchedVersions
 } from '../../lib/security-release/security-release.js';
 
 describe('security_release: cleanup pull requests', () => {
@@ -346,6 +347,20 @@ describe('security_release: CVE request versions', () => {
       'What is the patched version (>=) for release line 24.x?',
       'What is the patched version (>=) for release line 22.x?'
     ]);
+  });
+
+  it('moves legacy per-report patched versions to the top level', () => {
+    const content = {
+      patchedVersions: { '26.x': '26.15.0' },
+      reports: [
+        { patchedVersions: ['24.23.1', '26.14.1'] },
+        { pendingCve: { correlationId: 'c', patchedVersions: ['22.23.6'] } },
+        {}
+      ]
+    };
+    assert.deepStrictEqual(migrateLegacyPatchedVersions(content), {
+      '26.x': '26.15.0', '24.x': '24.23.1', '22.x': '22.23.6'
+    });
   });
 
   it('reuses and records the top-level patched versions', async() => {
