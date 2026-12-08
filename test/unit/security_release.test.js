@@ -349,6 +349,20 @@ describe('security_release: CVE request versions', () => {
     ]);
   });
 
+  it('asks again when the known patched version is affected', async() => {
+    const release = new UpdateSecurityRelease({
+      prompt() { return '24.19.0'; },
+      promptRadio(message, choices) { return choices[0]; }
+    });
+    const knownPatchedVersions = { '24.x': '24.19.0' };
+
+    const { patchedVersions } = await release.calculateVersions(
+      ['24.x'], [{ major: 24, version: '24.19.0' }], [], new Map(), knownPatchedVersions);
+
+    assert.deepStrictEqual(patchedVersions, ['24.19.1']);
+    assert.deepStrictEqual(knownPatchedVersions, { '24.x': '24.19.1' });
+  });
+
   it('moves legacy per-report patched versions to the top level', () => {
     const content = {
       patchedVersions: { '26.x': '26.15.0' },
@@ -366,7 +380,7 @@ describe('security_release: CVE request versions', () => {
   it('reuses and records the top-level patched versions', async() => {
     const radioPrompts = [];
     const release = new UpdateSecurityRelease({
-      prompt() { return '24.18.0'; },
+      prompt(message, { defaultAnswer }) { return defaultAnswer; },
       promptRadio(message, choices) {
         radioPrompts.push(message);
         return choices[1];
