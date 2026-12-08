@@ -349,18 +349,23 @@ describe('security_release: CVE request versions', () => {
     ]);
   });
 
-  it('asks again when the known patched version is affected', async() => {
+  it('asks again, defaulting to the known patched version, when it is affected', async() => {
+    const radioChoices = [];
     const release = new UpdateSecurityRelease({
       prompt() { return '24.19.0'; },
-      promptRadio(message, choices) { return choices[0]; }
+      promptRadio(message, choices, { defaultAnswer }) {
+        radioChoices.push(choices);
+        return defaultAnswer;
+      }
     });
     const knownPatchedVersions = { '24.x': '24.19.0' };
 
     const { patchedVersions } = await release.calculateVersions(
       ['24.x'], [{ major: 24, version: '24.19.0' }], [], new Map(), knownPatchedVersions);
 
-    assert.deepStrictEqual(patchedVersions, ['24.19.1']);
-    assert.deepStrictEqual(knownPatchedVersions, { '24.x': '24.19.1' });
+    assert.deepStrictEqual(radioChoices, [['24.19.0', '24.19.1', '24.20.0']]);
+    assert.deepStrictEqual(patchedVersions, ['24.19.0']);
+    assert.deepStrictEqual(knownPatchedVersions, { '24.x': '24.19.0' });
   });
 
   it('moves legacy per-report patched versions to the top level', () => {
