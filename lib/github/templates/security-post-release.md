@@ -11,8 +11,7 @@ author: %AUTHOR%
 
 Updates are now available for the Node.js
 %RELEASE_LINES% to address the following issues.
-%DEPENDENCY_UPDATES%
-%REPORTS%
-## Downloads and release details
+
+%REPORTS%%DEPENDENCY_UPDATES%## Downloads and release details
 
 %DOWNLOADS%
